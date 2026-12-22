@@ -114,3 +114,35 @@ def load_weights(path: str | Path) -> tuple[dict[str, torch.Tensor], dict[str, A
         for k in f.keys():
             state[k] = f.get_tensor(k)
     return state, meta
+
+
+# --- full checkpoints (resume) -----------------------------------------------------
+
+
+def save_full_checkpoint(path: str | Path, *, model, optimizer, scheduler, data_stream,
+                         step: int, extra: dict[str, Any] | None = None) -> None:
+    """Everything needed to continue bit-for-bit: weights, optimizer, scheduler, the
+    data generators' states and the step."""
+    atomic_torch_save({
+        "step": step,
+        "model": model.state_dict(),
+        "optimizer": optimizer.state_dict(),
+        "scheduler": scheduler.state_dict(),
+        "generators": data_stream.state_dict(),
+        "extra": extra or {},
+    }, path)
+
+
+def load_full_checkpoint(path: str | Path, *, model, optimizer, scheduler, data_stream,
+                         map_location=None) -> dict[str, Any]:
+    """Restore in place; returns {"step": ..., "extra": ...}."""
+    ckpt = torch.load(path, map_location=map_location or "cpu", weights_only=False)
+    model.load_state_dict(ckpt["model"])
+    optimizer.load_state_dict(ckpt["optimizer"])
+    scheduler.load_state_dict(ckpt["scheduler"])
+    data_stream.load_state_dict({int(k): v.cpu() for k, v in ckpt["generators"].items()})
+    return {"step": int(ckpt["step"]), "extra": ckpt.get("extra", {})}
+
+
+def checkpoint_step(path: str | Path) -> int:
+    return int(torch.load(path, map_location="cpu", weights_only=False)["step"])

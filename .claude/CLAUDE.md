@@ -43,3 +43,23 @@ Choices where the spec is silent (simplest option taken):
   weight matrices in a fixed order (`model_ref.init_order`) and in the reference layout,
   so `Transformer(...).init_weights(seed)` reproduces a stacked member exactly.
 - `get_group` accepts any "S<n>" or "A<n>" (n <= 6), so A4 or S4 need no code change.
+- Warmup: the learning-rate factor at optimizer step s (0-based) is min(1, (s + 1) / 1000),
+  so the first step is not wasted at lr 0.
+- Per-member clipping uses clip_grad_norm_'s rule, max_norm / (norm + 1e-6) capped at 1.
+- `train_log.jsonl` has one line per logging step, with the per-member mean losses as a
+  list (plus lr, steps/sec and any members with a non-finite loss).
+- Evaluation, weights and full checkpoints also happen at the last step when it is not a
+  multiple of their cadence (the pilot's step 5,000). Weights are also saved at step 0.
+- `metrics.jsonl` lines also carry `mean_acc_in_range` (mean accuracy over positions
+  1..L, used by the plateau rule) and `acc_beyond` (positions L + 1..L_max).
+- Plateau rule: "the last 10 evaluations (20,000 steps)" is read as 10 evaluation
+  intervals, i.e. the last 11 evaluations; the accuracy change is max - min over them.
+  Fewer evaluations than that means "rising".
+- On resume, lines of `metrics.jsonl` and `train_log.jsonl` logged after the checkpoint
+  step are dropped (they are recomputed identically).
+- `torch.compile` is used on CUDA only (`compile: true`); CPU and MPS run eager. Fused
+  AdamW falls back to the unfused one if the device does not support it.
+- On non-CUDA devices the data generators run on the CPU and batches are copied over
+  (MPS random kernels fail on some macOS versions). The default local device is CPU.
+- The equivalence test of three full optimizer steps against standalone models runs in
+  float64: Adam turns float32 rounding noise in near-zero gradients into +-lr updates.
