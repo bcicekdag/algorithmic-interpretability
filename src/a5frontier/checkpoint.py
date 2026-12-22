@@ -43,3 +43,74 @@ def atomic_write_json(path: str | Path, obj: Any) -> None:
 def atomic_torch_save(obj: Any, path: str | Path) -> None:
     with atomic_path(path) as tmp:
         torch.save(obj, tmp)
+
+
+# --- unstack / restack -------------------------------------------------------------
+
+
+def unstack(model, m: int):
+    """Member m of a StackedTransformer as a reference `Transformer`, with its own
+    state-dict names (linear weights transposed to nn.Linear's (out, in) layout)."""
+    from .model import param_map
+    from .model_ref import Transformer
+
+    params = dict(model.named_parameters())
+    state = {}
+    for name, ref_key, transpose in param_map(model.n_layers):
+        w = params[name].detach()[m]
+        state[ref_key] = (w.T if transpose else w).contiguous().clone()
+    ref = Transformer(**model.ref_kwargs())
+    ref.load_state_dict(state, strict=True)
+    return ref.to(params["tok_emb"].device)
+
+
+def unstacked_state_dict(stacked_state: dict[str, torch.Tensor], n_layers: int, m: int
+                         ) -> dict[str, torch.Tensor]:
+    """Like `unstack`, on a stacked state dict (e.g. a loaded weights file)."""
+    from .model import param_map
+
+    return {ref_key: (stacked_state[name][m].T if t else stacked_state[name][m]).contiguous()
+            for name, ref_key, t in param_map(n_layers)}
+
+
+def restack(refs: list):
+    """Inverse of `unstack`: a StackedTransformer whose member m is refs[m]."""
+    from .model import StackedTransformer, param_map
+
+    r0 = refs[0]
+    model = StackedTransformer(
+        n_members=len(refs), vocab=r0.vocab, n_out=r0.n_out, d_model=r0.d,
+        n_layers=r0.n_layers, n_heads=r0.H, d_mlp=r0.d_mlp,
+        rope_base=r0.rope.base if r0.rope is not None else 10000.0, max_T=r0.max_T,
+    )
+    sds = [r.state_dict() for r in refs]
+    params = dict(model.named_parameters())
+    with torch.no_grad():
+        for name, ref_key, transpose in param_map(model.n_layers):
+            params[name].copy_(torch.stack([sd[ref_key].T if transpose else sd[ref_key]
+                                            for sd in sds]))
+    return model
+
+
+# --- weights checkpoints (safetensors) ---------------------------------------------
+
+
+def save_weights(model, path: str | Path, metadata: dict[str, Any] | None = None) -> None:
+    """Stacked weights only. `metadata` values are JSON-encoded into the header."""
+    from safetensors.torch import save_file
+
+    state = {k: v.detach().cpu().contiguous() for k, v in model.state_dict().items()}
+    meta = {k: json.dumps(v) for k, v in (metadata or {}).items()}
+    with atomic_path(path) as tmp:
+        save_file(state, str(tmp), metadata=meta)
+
+
+def load_weights(path: str | Path) -> tuple[dict[str, torch.Tensor], dict[str, Any]]:
+    from safetensors import safe_open
+
+    state, meta = {}, {}
+    with safe_open(str(path), framework="pt") as f:
+        meta = {k: json.loads(v) for k, v in (f.metadata() or {}).items()}
+        for k in f.keys():
+            state[k] = f.get_tensor(k)
+    return state, meta

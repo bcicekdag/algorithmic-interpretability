@@ -32,3 +32,14 @@ Choices where the spec is silent (simplest option taken):
   kill-and-resume acceptance check has a mid-run checkpoint to resume from.
 - The initialization-seed formula has no group term, so A5 and S3 members with the same
   (depth, L, seed) share a seed; their weights still differ because the shapes differ.
+- `model_ref.py`: the user's original `Transformer` class was not in the repo, so it was
+  written from the doc's interface (constructor arguments, state-dict keys, an explicit
+  softmax with an `attn_pat` hook). Hook points are identity modules named `resid_pre`,
+  `q`, `k`, `v`, `attn_scores`, `attn_pat`, `z`, `attn_out`, `resid_mid`, `mlp_pre`,
+  `mlp_post`, `mlp_out`, `resid_post` per block, plus `embed` and `resid_final`;
+  `run_with_cache()` collects them. If the original class is swapped in, keep the
+  state-dict keys and `init_weights()`; `test_model.py` checks the rest.
+- Initialization draws, per member and from one generator seeded with its init seed, the
+  weight matrices in a fixed order (`model_ref.init_order`) and in the reference layout,
+  so `Transformer(...).init_weights(seed)` reproduces a stacked member exactly.
+- `get_group` accepts any "S<n>" or "A<n>" (n <= 6), so A4 or S4 need no code change.
