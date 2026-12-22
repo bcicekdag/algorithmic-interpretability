@@ -58,7 +58,9 @@ def main(config: str = "configs/pilot.yaml", only: str = "", stop_after: int = 0
           + ", ".join(f"{j['job_name']} ({len(j['members'])} members)" for j in jobs))
     kwargs = {"stop_after": stop_after} if stop_after else {}
     failed = 0
-    for job, result in zip(jobs, fn.map(jobs, kwargs=kwargs, return_exceptions=True)):
+    # Outputs come back in input order; enumerate (not zip) so the map is fully consumed.
+    for i, result in enumerate(fn.map(jobs, kwargs=kwargs, return_exceptions=True)):
+        job = jobs[i]
         if isinstance(result, BaseException):
             failed += 1
             print(f"[{job['job_name']}] FAILED: {result!r}")
