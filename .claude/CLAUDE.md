@@ -1,0 +1,34 @@
+# a5frontier: conventions for Claude Code
+
+The spec is the development doc "A5 and S3 composition frontier" (kept locally as the
+untracked `claude.md` at the repo root; it is never committed). Treat it as the source
+of truth; this file only records conventions and the decisions the doc leaves open.
+
+This file lives in `.claude/` rather than at the root because macOS file systems are
+case-insensitive: a root `CLAUDE.md` would overwrite the spec's `claude.md`.
+
+## Conventions
+
+- Nothing under `src/` imports Modal. `modal_app.py` is a thin wrapper around `train_job()`.
+- All hyperparameters live in `configs/*.yaml`; none are hard-coded.
+- Never write a bare `L` in code: `n_layers` (depth), `train_len` (a member's L),
+  `max_len` (L_max, tensor length without BOS), `seq_len` (tensor length with BOS).
+- Stacked weights are `(M, in, out)` for `x @ W`; the reference model uses `nn.Linear`
+  `(out, in)`. `unstack()` transposes.
+- Every file is written to a temporary name and renamed (`checkpoint.atomic_write`).
+- Tests run on CPU: `.venv/bin/pytest -q`. They must pass before any Modal run.
+- Never launch the full sweep before the pilot's cost estimate has been reported.
+
+## Decisions
+
+Choices where the spec is silent (simplest option taken):
+
+- Repository root is this repo (the doc's `a5-frontier/` folder is the repo itself).
+- `L_max` of a job is the largest training length of its group (64 for A5, 128 for S3).
+- The pilot also expands to three extra jobs, `S3_strict_fp32/depth{1,2,3}`, holding the
+  S3 seed-0 members (same init seeds and data stream as their TF32 twins) with
+  `strict_fp32: true`; `precision_check` in `configs/pilot.yaml` controls them.
+- The pilot writes a full checkpoint every 1,000 steps (the sweep: 10,000) so the
+  kill-and-resume acceptance check has a mid-run checkpoint to resume from.
+- The initialization-seed formula has no group term, so A5 and S3 members with the same
+  (depth, L, seed) share a seed; their weights still differ because the shapes differ.

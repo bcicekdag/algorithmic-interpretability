@@ -1,0 +1,17 @@
+# The development spec lives in the untracked root claude.md (never committed).
+/claude.md
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+build/
+dist/
+
+# Run outputs
+results/
+runs_local/
+
+.DS_Store
