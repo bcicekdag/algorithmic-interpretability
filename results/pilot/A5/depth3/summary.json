@@ -1,0 +1,172 @@
+{
+  "job_name": "A5_depth3",
+  "sweep_name": "pilot",
+  "group": "A5",
+  "depth": 3,
+  "max_len": 64,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "device": "cuda",
+  "torch_version": "2.16.0+cu132",
+  "compile_mode": "reduce-overhead",
+  "fused_adamw": true,
+  "strict_fp32": false,
+  "steps": 5000,
+  "train_time_sec": 81.52,
+  "steps_per_sec": 61.331,
+  "wall_clock_sec": 116.9,
+  "members": [
+    {
+      "member": 0,
+      "group": "A5",
+      "depth": 3,
+      "L": 16,
+      "seed": 0,
+      "init_seed": 31600,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 6,
+        "0.99": 4,
+        "0.999": 2
+      },
+      "mean_acc_in_range": 0.480825,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 1,
+      "group": "A5",
+      "depth": 3,
+      "L": 16,
+      "seed": 1,
+      "init_seed": 31601,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 3,
+        "0.99": 3,
+        "0.999": 2
+      },
+      "mean_acc_in_range": 0.265681,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 2,
+      "group": "A5",
+      "depth": 3,
+      "L": 16,
+      "seed": 2,
+      "init_seed": 31602,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 4,
+        "0.999": 1
+      },
+      "mean_acc_in_range": 0.316613,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 3,
+      "group": "A5",
+      "depth": 3,
+      "L": 32,
+      "seed": 0,
+      "init_seed": 33200,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 8,
+        "0.99": 4,
+        "0.999": 4
+      },
+      "mean_acc_in_range": 0.316469,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 4,
+      "group": "A5",
+      "depth": 3,
+      "L": 32,
+      "seed": 1,
+      "init_seed": 33201,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 6,
+        "0.99": 5,
+        "0.999": 4
+      },
+      "mean_acc_in_range": 0.250241,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 5,
+      "group": "A5",
+      "depth": 3,
+      "L": 32,
+      "seed": 2,
+      "init_seed": 33202,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 6,
+        "0.99": 6,
+        "0.999": 4
+      },
+      "mean_acc_in_range": 0.235047,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 6,
+      "group": "A5",
+      "depth": 3,
+      "L": 64,
+      "seed": 0,
+      "init_seed": 36400,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 5,
+        "0.99": 4,
+        "0.999": 2
+      },
+      "mean_acc_in_range": 0.109087,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 7,
+      "group": "A5",
+      "depth": 3,
+      "L": 64,
+      "seed": 1,
+      "init_seed": 36401,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 3,
+        "0.999": 2
+      },
+      "mean_acc_in_range": 0.104281,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 8,
+      "group": "A5",
+      "depth": 3,
+      "L": 64,
+      "seed": 2,
+      "init_seed": 36402,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 6,
+        "0.99": 4,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.112148,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    }
+  ]
+}

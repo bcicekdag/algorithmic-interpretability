@@ -11,7 +11,7 @@ build/
 dist/
 
 # Run outputs
-results/
+# results/ is committed; its checkpoints go through Git LFS (.gitattributes)
 runs_local/
 
 .DS_Store

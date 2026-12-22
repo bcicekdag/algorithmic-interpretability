@@ -1,0 +1,87 @@
+{
+  "job_name": "S3_strict_fp32_depth1",
+  "sweep_name": "pilot",
+  "group": "S3",
+  "depth": 1,
+  "max_len": 128,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "device": "cuda",
+  "torch_version": "2.16.0+cu132",
+  "compile_mode": "reduce-overhead",
+  "fused_adamw": true,
+  "strict_fp32": true,
+  "steps": 5000,
+  "train_time_sec": 61.2,
+  "steps_per_sec": 81.699,
+  "wall_clock_sec": 91.41,
+  "members": [
+    {
+      "member": 0,
+      "group": "S3",
+      "depth": 1,
+      "L": 16,
+      "seed": 0,
+      "init_seed": 11600,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 4,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.548075,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 1,
+      "group": "S3",
+      "depth": 1,
+      "L": 32,
+      "seed": 0,
+      "init_seed": 13200,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 3,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.422894,
+      "plateau": "rising",
+      "frontier_last_changed_step": 2000
+    },
+    {
+      "member": 2,
+      "group": "S3",
+      "depth": 1,
+      "L": 64,
+      "seed": 0,
+      "init_seed": 16400,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 3,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.288959,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 3,
+      "group": "S3",
+      "depth": 1,
+      "L": 128,
+      "seed": 0,
+      "init_seed": 22800,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.231548,
+      "plateau": "rising",
+      "frontier_last_changed_step": 2000
+    }
+  ]
+}

@@ -1,0 +1,87 @@
+{
+  "job_name": "S3_strict_fp32_depth2",
+  "sweep_name": "sweep",
+  "group": "S3",
+  "depth": 2,
+  "max_len": 128,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "device": "cuda",
+  "torch_version": "2.16.0+cu132",
+  "compile_mode": "reduce-overhead",
+  "fused_adamw": true,
+  "strict_fp32": true,
+  "steps": 100000,
+  "train_time_sec": 2175.54,
+  "steps_per_sec": 45.966,
+  "wall_clock_sec": 2358.0,
+  "members": [
+    {
+      "member": 0,
+      "group": "S3",
+      "depth": 2,
+      "L": 16,
+      "seed": 0,
+      "init_seed": 21600,
+      "final_step": 100000,
+      "frontier": {
+        "0.9": 11,
+        "0.99": 8,
+        "0.999": 5
+      },
+      "mean_acc_in_range": 0.888731,
+      "plateau": "rising",
+      "frontier_last_changed_step": 94000
+    },
+    {
+      "member": 1,
+      "group": "S3",
+      "depth": 2,
+      "L": 32,
+      "seed": 0,
+      "init_seed": 23200,
+      "final_step": 100000,
+      "frontier": {
+        "0.9": 11,
+        "0.99": 6,
+        "0.999": 4
+      },
+      "mean_acc_in_range": 0.610931,
+      "plateau": "rising",
+      "frontier_last_changed_step": 100000
+    },
+    {
+      "member": 2,
+      "group": "S3",
+      "depth": 2,
+      "L": 64,
+      "seed": 0,
+      "init_seed": 26400,
+      "final_step": 100000,
+      "frontier": {
+        "0.9": 14,
+        "0.99": 10,
+        "0.999": 7
+      },
+      "mean_acc_in_range": 0.514133,
+      "plateau": "rising",
+      "frontier_last_changed_step": 98000
+    },
+    {
+      "member": 3,
+      "group": "S3",
+      "depth": 2,
+      "L": 128,
+      "seed": 0,
+      "init_seed": 32800,
+      "final_step": 100000,
+      "frontier": {
+        "0.9": 6,
+        "0.99": 4,
+        "0.999": 4
+      },
+      "mean_acc_in_range": 0.286491,
+      "plateau": "rising",
+      "frontier_last_changed_step": 100000
+    }
+  ]
+}

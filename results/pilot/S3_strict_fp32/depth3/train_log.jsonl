@@ -1,0 +1,10 @@
+{"step": 500, "loss": [1.4790581, 1.6331654, 1.7141361, 1.7542151], "lr": 0.000501, "steps_per_sec": 32.235, "nonfinite_members": []}
+{"step": 1000, "loss": [1.093107, 1.4632913, 1.6196214, 1.7062398], "lr": 0.001, "steps_per_sec": 32.399, "nonfinite_members": []}
+{"step": 1500, "loss": [0.762215, 1.3988094, 1.5700146, 1.6676207], "lr": 0.001, "steps_per_sec": 32.385, "nonfinite_members": []}
+{"step": 2000, "loss": [0.5762044, 1.247534, 1.4961181, 1.6550871], "lr": 0.001, "steps_per_sec": 32.315, "nonfinite_members": []}
+{"step": 2500, "loss": [0.5091798, 1.1417283, 1.4452711, 1.641663], "lr": 0.001, "steps_per_sec": 32.299, "nonfinite_members": []}
+{"step": 3000, "loss": [0.4757007, 1.0788935, 1.4050719, 1.6317792], "lr": 0.001, "steps_per_sec": 32.293, "nonfinite_members": []}
+{"step": 3500, "loss": [0.4450975, 1.0562807, 1.3850163, 1.6001221], "lr": 0.001, "steps_per_sec": 32.282, "nonfinite_members": []}
+{"step": 4000, "loss": [0.401673, 0.9760567, 1.3707319, 1.5990858], "lr": 0.001, "steps_per_sec": 32.206, "nonfinite_members": []}
+{"step": 4500, "loss": [0.3657871, 0.8252649, 1.3511941, 1.5910344], "lr": 0.001, "steps_per_sec": 32.27, "nonfinite_members": []}
+{"step": 5000, "loss": [0.3487525, 0.7885421, 1.2657149, 1.5811081], "lr": 0.001, "steps_per_sec": 32.29, "nonfinite_members": []}

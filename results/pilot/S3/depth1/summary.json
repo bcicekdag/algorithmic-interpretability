@@ -1,0 +1,223 @@
+{
+  "job_name": "S3_depth1",
+  "sweep_name": "pilot",
+  "group": "S3",
+  "depth": 1,
+  "max_len": 128,
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "device": "cuda",
+  "torch_version": "2.16.0+cu132",
+  "compile_mode": "reduce-overhead",
+  "fused_adamw": true,
+  "strict_fp32": false,
+  "steps": 5000,
+  "train_time_sec": 80.2,
+  "steps_per_sec": 62.347,
+  "wall_clock_sec": 107.04,
+  "members": [
+    {
+      "member": 0,
+      "group": "S3",
+      "depth": 1,
+      "L": 16,
+      "seed": 0,
+      "init_seed": 11600,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 4,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.545644,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 1,
+      "group": "S3",
+      "depth": 1,
+      "L": 16,
+      "seed": 1,
+      "init_seed": 11601,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 4,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.556569,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 2,
+      "group": "S3",
+      "depth": 1,
+      "L": 16,
+      "seed": 2,
+      "init_seed": 11602,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 4,
+        "0.999": 4
+      },
+      "mean_acc_in_range": 0.56325,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 3,
+      "group": "S3",
+      "depth": 1,
+      "L": 32,
+      "seed": 0,
+      "init_seed": 13200,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.432803,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 4,
+      "group": "S3",
+      "depth": 1,
+      "L": 32,
+      "seed": 1,
+      "init_seed": 13201,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.423956,
+      "plateau": "rising",
+      "frontier_last_changed_step": 2000
+    },
+    {
+      "member": 5,
+      "group": "S3",
+      "depth": 1,
+      "L": 32,
+      "seed": 2,
+      "init_seed": 13202,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 3,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.422241,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 6,
+      "group": "S3",
+      "depth": 1,
+      "L": 64,
+      "seed": 0,
+      "init_seed": 16400,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.290077,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 7,
+      "group": "S3",
+      "depth": 1,
+      "L": 64,
+      "seed": 1,
+      "init_seed": 16401,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 3,
+        "0.99": 2,
+        "0.999": 2
+      },
+      "mean_acc_in_range": 0.285752,
+      "plateau": "rising",
+      "frontier_last_changed_step": 5000
+    },
+    {
+      "member": 8,
+      "group": "S3",
+      "depth": 1,
+      "L": 64,
+      "seed": 2,
+      "init_seed": 16402,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 3,
+        "0.99": 3,
+        "0.999": 2
+      },
+      "mean_acc_in_range": 0.283797,
+      "plateau": "rising",
+      "frontier_last_changed_step": 2000
+    },
+    {
+      "member": 9,
+      "group": "S3",
+      "depth": 1,
+      "L": 128,
+      "seed": 0,
+      "init_seed": 22800,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 3,
+        "0.99": 2,
+        "0.999": 2
+      },
+      "mean_acc_in_range": 0.22437,
+      "plateau": "rising",
+      "frontier_last_changed_step": 4000
+    },
+    {
+      "member": 10,
+      "group": "S3",
+      "depth": 1,
+      "L": 128,
+      "seed": 1,
+      "init_seed": 22801,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.226613,
+      "plateau": "rising",
+      "frontier_last_changed_step": 2000
+    },
+    {
+      "member": 11,
+      "group": "S3",
+      "depth": 1,
+      "L": 128,
+      "seed": 2,
+      "init_seed": 22802,
+      "final_step": 5000,
+      "frontier": {
+        "0.9": 4,
+        "0.99": 3,
+        "0.999": 3
+      },
+      "mean_acc_in_range": 0.229112,
+      "plateau": "rising",
+      "frontier_last_changed_step": 2000
+    }
+  ]
+}

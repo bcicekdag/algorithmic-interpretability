@@ -1,0 +1,13 @@
+group,depth,L,seed,frontier_0.99_tf32,frontier_0.99_strict,difference_strict_minus_tf32,plateau_tf32,plateau_strict,tf32_frontiers_by_seed,tf32_seed_spread,largest_gap_during_training
+S3,1,16,0,4,4,0,rising,rising,4 4 4,0,1
+S3,1,32,0,4,4,0,rising,rising,4 4 4,0,3
+S3,1,64,0,2,2,0,rising,rising,2 2 1,1,2
+S3,1,128,0,1,1,0,rising,rising,1 1 2,1,2
+S3,2,16,0,9,8,-1,rising,rising,9 9 12,3,3
+S3,2,32,0,7,6,-1,rising,rising,7 1 2,6,4
+S3,2,64,0,6,10,4,rising,rising,6 5 4,2,8
+S3,2,128,0,4,4,0,rising,rising,4 4 4,0,5
+S3,3,16,0,13,13,0,rising,rising,13 14 11,3,10
+S3,3,32,0,7,6,-1,rising,rising,7 17 3,14,21
+S3,3,64,0,15,5,-10,rising,rising,15 10 11,5,19
+S3,3,128,0,7,8,1,rising,rising,7 13 6,7,7

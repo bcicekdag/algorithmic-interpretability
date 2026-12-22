@@ -1,0 +1,68 @@
+[
+  {
+    "tag": "S3",
+    "depth": 1,
+    "element_vs_metrics_max_abs_diff": 0.00020000000000003348,
+    "element_vs_metrics_entries_differing": 219,
+    "element_vs_metrics_sequences_differing": 223,
+    "near_ties_at_differing_entries": 18983,
+    "entries_total": 15360,
+    "long_element_vs_final_long_eval_max_abs_diff": 0.0005000000000000004,
+    "unstacked_vs_stacked_max_abs_diff": 0.0001000000000000445
+  },
+  {
+    "tag": "S3",
+    "depth": 2,
+    "element_vs_metrics_max_abs_diff": 0.00010000000000010001,
+    "element_vs_metrics_entries_differing": 131,
+    "element_vs_metrics_sequences_differing": 131,
+    "near_ties_at_differing_entries": 3248,
+    "entries_total": 15360,
+    "long_element_vs_final_long_eval_max_abs_diff": 0.000500000000000056,
+    "unstacked_vs_stacked_max_abs_diff": 0.0001000000000000445
+  },
+  {
+    "tag": "S3",
+    "depth": 3,
+    "element_vs_metrics_max_abs_diff": 0.00010000000000010001,
+    "element_vs_metrics_entries_differing": 169,
+    "element_vs_metrics_sequences_differing": 169,
+    "near_ties_at_differing_entries": 2568,
+    "entries_total": 15360,
+    "long_element_vs_final_long_eval_max_abs_diff": 0.0005000000000000004,
+    "unstacked_vs_stacked_max_abs_diff": 0.00010000000000010001
+  },
+  {
+    "tag": "S3_strict_fp32",
+    "depth": 1,
+    "element_vs_metrics_max_abs_diff": 0.00019999999999997797,
+    "element_vs_metrics_entries_differing": 62,
+    "element_vs_metrics_sequences_differing": 63,
+    "near_ties_at_differing_entries": 5641,
+    "entries_total": 5120,
+    "long_element_vs_final_long_eval_max_abs_diff": 0.0005000000000000282,
+    "unstacked_vs_stacked_max_abs_diff": 0.00010000000000001674
+  },
+  {
+    "tag": "S3_strict_fp32",
+    "depth": 2,
+    "element_vs_metrics_max_abs_diff": 0.0001000000000000445,
+    "element_vs_metrics_entries_differing": 45,
+    "element_vs_metrics_sequences_differing": 45,
+    "near_ties_at_differing_entries": 628,
+    "entries_total": 5120,
+    "long_element_vs_final_long_eval_max_abs_diff": 0.0005000000000000004,
+    "unstacked_vs_stacked_max_abs_diff": 9.999999999998899e-05
+  },
+  {
+    "tag": "S3_strict_fp32",
+    "depth": 3,
+    "element_vs_metrics_max_abs_diff": 0.00020000000000003348,
+    "element_vs_metrics_entries_differing": 53,
+    "element_vs_metrics_sequences_differing": 55,
+    "near_ties_at_differing_entries": 873,
+    "entries_total": 5120,
+    "long_element_vs_final_long_eval_max_abs_diff": 0.0005000000000000004,
+    "unstacked_vs_stacked_max_abs_diff": 0.0001000000000000445
+  }
+]

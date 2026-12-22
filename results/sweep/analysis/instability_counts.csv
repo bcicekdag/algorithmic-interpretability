@@ -1,0 +1,10 @@
+tag,depth,members,drops,flicker,flicker_with_spike,collapse,collapse_with_spike,loss_spikes_total
+A5,1,9,0,0,0,0,0,0
+A5,2,9,0,0,0,0,0,0
+A5,3,9,0,0,0,0,0,0
+S3,1,12,0,0,0,0,0,0
+S3,2,12,11,3,0,8,0,0
+S3,3,12,28,11,0,17,0,2
+S3_strict_fp32,1,4,0,0,0,0,0,0
+S3_strict_fp32,2,4,3,1,0,2,0,0
+S3_strict_fp32,3,4,8,1,0,7,0,1

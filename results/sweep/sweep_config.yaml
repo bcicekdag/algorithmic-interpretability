@@ -1,0 +1,69 @@
+sweep_name: sweep
+groups:
+  A5:
+    train_lens:
+    - 16
+    - 32
+    - 64
+  S3:
+    train_lens:
+    - 16
+    - 32
+    - 64
+    - 128
+depths:
+- 1
+- 2
+- 3
+seeds:
+- 0
+- 1
+- 2
+init_seed_depth: 10000
+init_seed_len: 100
+model:
+  d_model: 64
+  n_heads: 4
+  d_mlp: 512
+  rope_base: 10000.0
+  rope_max_T: 512
+  init_std: 0.02
+train:
+  batch_size: 256
+  steps: 100000
+  lr: 0.001
+  betas:
+  - 0.9
+  - 0.98
+  weight_decay: 0.1
+  warmup_steps: 1000
+  grad_clip: 1.0
+  strict_fp32: false
+  compile: true
+log:
+  train_log_every: 500
+  eval_every: 2000
+  weights_every: 2000
+  full_ckpt_every: 10000
+eval:
+  n_eval: 10000
+  eval_seed: 12345
+  chunk_size: 2000
+  thresholds:
+  - 0.9
+  - 0.99
+  - 0.999
+  final_long_eval: true
+  long_eval_n: 2000
+  long_eval_seed: 54321
+  long_eval_factor: 2
+  plateau_window: 10
+  plateau_acc_tol: 0.002
+modal:
+  gpu: H100
+  timeout_hours: 4
+  retries: 2
+precision_check:
+  group: S3
+  seeds:
+  - 0
