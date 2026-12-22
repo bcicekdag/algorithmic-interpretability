@@ -3,8 +3,8 @@
     python scripts/summarize.py results/sweep            # -> results/sweep/summary/
 
 Writes frontier_table.csv, frontier_vs_depth.png, frontier_over_training.png,
-accuracy_by_position.png, and, if the precision-check jobs are present (pilot),
-precision_check.png plus a TF32-vs-strict comparison on stdout.
+accuracy_by_position.png, and, if the strict-fp32 precision-check jobs are present,
+precision_check.csv, precision_check.png and a TF32-vs-strict comparison on stdout.
 """
 
 from __future__ import annotations
@@ -104,7 +104,7 @@ def length_colors(tags_rows: list[dict]) -> dict[int, str]:
 
 def main_tags(rows: list[dict]) -> list[str]:
     return [t for t in ("A5", "S3") if any(r["tag"] == t for r in rows)] + sorted(
-        {r["tag"] for r in rows} - {"A5", "S3", "S3_strict_fp32"})
+        {r["tag"] for r in rows if not r["tag"].endswith(STRICT_SUFFIX)} - {"A5", "S3"})
 
 
 def plot_frontier_vs_depth(rows: list[dict], path: Path) -> None:
@@ -216,38 +216,90 @@ def plot_accuracy_by_position(jobs: list[dict], rows: list[dict], path: Path) ->
     plt.close(fig)
 
 
-def precision_check(rows: list[dict], path: Path) -> list[str]:
-    strict = [r for r in rows if r["tag"] == "S3_strict_fp32"]
-    if not strict:
-        return []
-    twins = {(r["depth"], r["L"], r["seed"]): r for r in rows if r["tag"] == "S3"}
-    depths = sorted({r["depth"] for r in strict})
-    colors = length_colors(strict)
-    fig, axes = plt.subplots(1, len(depths), figsize=(4.4 * len(depths), 3.4), squeeze=False)
-    lines = []
+STRICT_SUFFIX = "_strict_fp32"
+
+
+def precision_records(rows: list[dict]) -> list[dict]:
+    """One record per strict-fp32 member, paired with the TF32 member of the same group,
+    depth, L and seed. `tf32_seed_spread` is max - min of the final 0.99-frontier across
+    the TF32 seeds at that (depth, L)."""
+    recs = []
+    for r in rows:
+        if not r["tag"].endswith(STRICT_SUFFIX):
+            continue
+        base = r["tag"][: -len(STRICT_SUFFIX)]
+        tf32 = [t for t in rows if t["tag"] == base and t["depth"] == r["depth"] and t["L"] == r["L"]]
+        twin = next((t for t in tf32 if t["seed"] == r["seed"]), None)
+        if twin is None:
+            continue
+        seeds = [t[f"frontier_{K99}"] for t in sorted(tf32, key=lambda t: t["seed"])]
+        fa = {x["step"]: x["frontier"][K99] for x in twin["_history"]}
+        gap = max((abs(x["frontier"][K99] - fa[x["step"]]) for x in r["_history"]
+                   if x["step"] in fa), default=0)
+        recs.append({
+            "group": base, "depth": r["depth"], "L": r["L"], "seed": r["seed"],
+            "frontier_0.99_tf32": twin[f"frontier_{K99}"],
+            "frontier_0.99_strict": r[f"frontier_{K99}"],
+            "difference_strict_minus_tf32": r[f"frontier_{K99}"] - twin[f"frontier_{K99}"],
+            "plateau_tf32": twin["plateau"], "plateau_strict": r["plateau"],
+            "tf32_frontiers_by_seed": " ".join(map(str, seeds)),
+            "tf32_seed_spread": max(seeds) - min(seeds),
+            "largest_gap_during_training": gap,
+            "_tf32": twin, "_strict": r,
+        })
+    return sorted(recs, key=lambda x: (x["group"], x["depth"], x["L"], x["seed"]))
+
+
+def write_precision_csv(recs: list[dict], path: Path) -> None:
+    cols = [c for c in recs[0] if not c.startswith("_")]
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
+        w.writeheader()
+        w.writerows(recs)
+
+
+def plot_precision_check(recs: list[dict], path: Path) -> None:
+    depths = sorted({x["depth"] for x in recs})
+    colors = {L: SERIES[i] for i, L in enumerate(sorted({x["L"] for x in recs}))}
+    fig, axes = plt.subplots(1, len(depths), figsize=(4.4 * len(depths), 3.6), squeeze=False)
     for ax, d in zip(axes[0], depths):
-        for r in sorted((r for r in strict if r["depth"] == d), key=lambda r: r["L"]):
-            t = twins.get((d, r["L"], r["seed"]))
-            c = colors[r["L"]]
-            h = r["_history"]
-            ax.plot([x["step"] for x in h], [x["frontier"][K99] for x in h], ":", color=c,
-                    linewidth=2, drawstyle="steps-post")
-            if t:
-                th = t["_history"]
-                ax.plot([x["step"] for x in th], [x["frontier"][K99] for x in th], "-", color=c,
-                        linewidth=1.5, alpha=0.8, label=f"L = {r['L']}", drawstyle="steps-post")
-                fa = {x["step"]: x["frontier"][K99] for x in th}
-                gap = max((abs(x["frontier"][K99] - fa[x["step"]]) for x in h if x["step"] in fa),
-                          default=0)
-                lines.append(f"S3 depth {d} L={r['L']} seed {r['seed']}: final 0.99-frontier "
-                             f"TF32 {t[f'frontier_{K99}']} vs strict {r[f'frontier_{K99}']}; "
-                             f"largest gap at any evaluation {gap}")
-        style(ax, f"S3 depth {d}: TF32 (solid) vs strict fp32 (dotted)", "step", "0.99-frontier")
+        for x in (x for x in recs if x["depth"] == d):
+            c = colors[x["L"]]
+            for key, ls, lw, label in (("_tf32", "-", 1.5, f"L = {x['L']}"), ("_strict", ":", 2.2, None)):
+                h = x[key]["_history"]
+                ax.plot([e["step"] for e in h], [e["frontier"][K99] for e in h], ls, color=c,
+                        linewidth=lw, alpha=0.9, drawstyle="steps-post", label=label)
+        group = recs[0]["group"]
+        style(ax, f"{group} depth {d}, seed {recs[0]['seed']}", "step", "0.99-frontier")
         ax.yaxis.set_major_locator(MaxNLocator(integer=True))
         ax.legend(frameon=False, fontsize=8, labelcolor=TEXT, loc="upper left")
-    fig.tight_layout()
+    fig.text(0.01, 0.01, "Solid: TF32 matmuls. Dotted: strict fp32. Same init and data stream.",
+             color=TEXT_2, fontsize=8)
+    fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(path, dpi=150, facecolor="white")
     plt.close(fig)
+
+
+def precision_report(recs: list[dict]) -> list[str]:
+    mean_abs = sum(abs(x["difference_strict_minus_tf32"]) for x in recs) / len(recs)
+    mean_spread = sum(x["tf32_seed_spread"] for x in recs) / len(recs)
+    mean_signed = sum(x["difference_strict_minus_tf32"] for x in recs) / len(recs)
+    lines = [f"{'depth':>5} {'L':>4}  TF32  strict  diff  TF32 seeds   spread  plateau (TF32/strict)"]
+    for x in recs:
+        lines.append(f"{x['depth']:>5} {x['L']:>4}  {x['frontier_0.99_tf32']:>4}  "
+                     f"{x['frontier_0.99_strict']:>6}  {x['difference_strict_minus_tf32']:>+4}  "
+                     f"{x['tf32_frontiers_by_seed']:<11}  {x['tf32_seed_spread']:>6}  "
+                     f"{x['plateau_tf32']}/{x['plateau_strict']}")
+    lines.append(f"mean |strict - TF32| = {mean_abs:.2f} positions vs mean spread across the "
+                 f"{len(recs[0]['tf32_frontiers_by_seed'].split())} TF32 seeds = {mean_spread:.2f} "
+                 f"(mean signed difference {mean_signed:+.2f})")
+    beats = [x for x in recs if x["difference_strict_minus_tf32"] > x["tf32_seed_spread"]]
+    if beats:
+        lines.append("strict fp32 beats TF32 by more than the TF32 seed spread at: " + ", ".join(
+            f"(depth {x['depth']}, L {x['L']}: +{x['difference_strict_minus_tf32']} vs spread "
+            f"{x['tf32_seed_spread']})" for x in beats))
+    else:
+        lines.append("strict fp32 never beats TF32 by more than the TF32 seed spread")
     return lines
 
 
@@ -269,7 +321,10 @@ def main(argv=None) -> int:
     plot_frontier_vs_depth(rows, out / "frontier_vs_depth.png")
     plot_frontier_over_training(rows, out / "frontier_over_training.png")
     plot_accuracy_by_position(jobs, rows, out / "accuracy_by_position.png")
-    prec = precision_check(rows, out / "precision_check.png")
+    recs = precision_records(rows)
+    if recs:
+        write_precision_csv(recs, out / "precision_check.csv")
+        plot_precision_check(recs, out / "precision_check.png")
 
     print(f"{len(rows)} members from {len(jobs)} jobs -> {out}")
     by = defaultdict(list)
@@ -287,10 +342,10 @@ def main(argv=None) -> int:
             print(f"  {r['tag']} d{r['depth']} L{r['L']} s{r['seed']} "
                   f"(frontier {r[f'frontier_{K99}']}, last changed at step "
                   f"{r['frontier_last_changed_step']})")
-    if prec:
-        print("\nPrecision check (S3 seed 0). The two runs drift apart by float rounding even"
-              "\nat equal precision (different member counts, GPU atomics), so judge the gaps"
-              "\nagainst seed-to-seed spread, not against zero:\n  " + "\n  ".join(prec))
+    if recs:
+        print(f"\nPrecision check ({recs[0]['group']} seed {recs[0]['seed']}, final 0.99-frontier). "
+              "Runs drift apart by float\nrounding even at equal precision, so judge differences "
+              "against the seed spread:\n  " + "\n  ".join(precision_report(recs)))
     return 0
 
 

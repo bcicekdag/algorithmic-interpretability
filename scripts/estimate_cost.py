@@ -5,7 +5,9 @@
 --rate is the GPU's price in USD per hour (look it up on Modal's pricing page for the
 GPU in the config; it is not hard-coded here). Per job, projected hours =
 sweep steps / pilot steps-per-sec, scaled by the pilot's wall-clock / training-time ratio
-so evaluation and checkpoint overhead are included. Precision-check jobs are left out.
+so evaluation and checkpoint overhead are included. Every job the config expands to is
+counted, the strict-fp32 precision-check jobs too (their speed is measured from the
+pilot's own precision-check jobs, which have the same 4 members).
 """
 
 from __future__ import annotations
@@ -28,7 +30,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
 
     cfg = load_sweep(args.config)
-    total_h, longest_h, lines = 0.0, 0.0, []
+    total_h, longest_h, strict_h, lines = 0.0, 0.0, 0.0, []
     for job in expand_job_configs(cfg):
         path = Path(args.pilot_dir) / job.job_dir / "summary.json"
         if not path.exists():
@@ -38,13 +40,16 @@ def main(argv=None) -> int:
         sps, wall, train = s["steps_per_sec"], s["wall_clock_sec"], s["train_time_sec"]
         hours = job.train.steps / sps / 3600 * (wall / train)
         total_h += hours
+        strict_h += hours if job.train.strict_fp32 else 0.0
         longest_h = max(longest_h, hours)
         flag = "  EXCEEDS the job timeout" if hours > cfg.modal.timeout_hours else ""
-        lines.append(f"{job.job_name:<12} {s['gpu']:<28} {sps:8.2f} steps/s "
+        lines.append(f"{job.job_name:<22} {len(job.members):>2} members  {s['gpu']:<22} {sps:8.2f} steps/s "
                      f"(overhead x{wall / train:.2f}) -> {hours:6.2f} h{flag}")
     print("\n".join(lines))
-    print(f"\nfull sweep: {total_h:.2f} GPU-hours, wall-clock ~{longest_h:.2f} h "
-          f"(the jobs run in parallel), cost ~${total_h * args.rate:,.2f} at ${args.rate}/h")
+    print(f"\nfull sweep: {total_h:.2f} GPU-hours ({strict_h:.2f} of them precision check), "
+          f"wall-clock ~{longest_h:.2f} h (the jobs run in parallel), "
+          f"cost ~${total_h * args.rate:,.2f} at ${args.rate}/h "
+          f"(precision check ~${strict_h * args.rate:,.2f})")
     if longest_h > cfg.modal.timeout_hours:
         print(f"WARNING: a job exceeds timeout_hours={cfg.modal.timeout_hours}; raise it in "
               f"configs/sweep.yaml (Modal allows up to 24 h)")

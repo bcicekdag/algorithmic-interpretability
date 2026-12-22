@@ -160,6 +160,24 @@ def _make_loss_fn(model, sample_batch: Callable, mask, lens, device, enabled: bo
 
 # --- the job ---------------------------------------------------------------------------
 
+_IDENTITY_KEYS = ("job_name", "group", "depth", "max_len", "strict_fp32", "members")
+
+
+def check_job_dir(out: Path, job_info: dict[str, Any]) -> None:
+    """Refuse to write into a directory that holds a different job (e.g. a strict-fp32
+    rerun pointed at the main S3 run). Steps, cadences and the like may differ, so a
+    config edit can still resume; the job's identity and members may not."""
+    path = out / "job.json"
+    if not path.exists():
+        return
+    found = json.loads(path.read_text())
+    found.setdefault("strict_fp32", found.get("config", {}).get("train", {}).get("strict_fp32"))
+    diff = [k for k in _IDENTITY_KEYS if found.get(k) != job_info[k]]
+    if diff:
+        raise RuntimeError(f"{out} belongs to job {found.get('job_name')!r}, which differs from "
+                           f"{job_info['job_name']!r} in {diff}; refusing to overwrite it")
+
+
 
 def train_job(job: dict | JobConfig, out_dir: str | Path,
               on_checkpoint: Callable[[], Any] | None = None,
@@ -186,6 +204,13 @@ def train_job(job: dict | JobConfig, out_dir: str | Path,
     metrics_path, train_log_path = out / "metrics.jsonl", out / "train_log.jsonl"
     commit = on_checkpoint or (lambda: None)
 
+    job_info = {
+        "job_name": job.job_name, "group": job.group, "depth": job.depth, "max_len": max_len,
+        "strict_fp32": tc.strict_fp32,
+        "members": [{"index": m.index, "L": m.train_len, "seed": m.seed,
+                     "init_seed": m.init_seed} for m in job.members],
+    }
+    check_job_dir(out, job_info)
     if final.exists() and summary_path.exists():
         print(f"[{job.job_name}] already finished; nothing to do")
         return json.loads(summary_path.read_text())
@@ -195,12 +220,7 @@ def train_job(job: dict | JobConfig, out_dir: str | Path,
     group = get_group(job.group)
     n = group.n_elements
 
-    atomic_write_json(out / "job.json", {
-        "job_name": job.job_name, "group": job.group, "depth": job.depth, "max_len": max_len,
-        "members": [{"index": m.index, "L": m.train_len, "seed": m.seed,
-                     "init_seed": m.init_seed} for m in job.members],
-        "config": job.to_dict(),
-    })
+    atomic_write_json(out / "job.json", {**job_info, "config": job.to_dict()})
     if sweep_dir is not None and job.sweep_config:
         atomic_write_text(Path(sweep_dir) / "sweep_config.yaml",
                           yaml.safe_dump(job.sweep_config, sort_keys=False))

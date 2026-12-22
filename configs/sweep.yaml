@@ -1,4 +1,5 @@
-# Full sweep: 63 models in 6 jobs (one per group and depth).
+# Full sweep: 63 models in 6 jobs (one per group and depth), plus 3 precision-check
+# jobs (12 strict-fp32 reruns of S3 seed 0).
 sweep_name: sweep
 
 # Grid. A job's L_max (tensor length without BOS) is the largest train_len of its group.
@@ -56,5 +57,9 @@ modal:
   timeout_hours: 4
   retries: 2
 
-# Extra jobs that rerun some members with strict_fp32: true (none in the sweep).
-precision_check: null
+# Precision check: the S3 seed-0 members (L = 16, 32, 64, 128) at every depth rerun
+# with strict_fp32: true as 3 extra jobs of 4 members, written to S3_strict_fp32/depth<d>.
+# Everything else (steps, batch, optimizer, cadence, final long eval) is the main S3 jobs'.
+precision_check:
+  group: S3
+  seeds: [0]

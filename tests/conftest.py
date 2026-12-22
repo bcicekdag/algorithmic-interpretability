@@ -19,7 +19,7 @@ def tiny_sweep(**overrides):
     raw["log"].update(train_log_every=1, eval_every=10, weights_every=10, full_ckpt_every=10)
     raw["eval"].update(n_eval=200, chunk_size=100, long_eval_n=50, plateau_window=2)
     for section, values in overrides.items():
-        if isinstance(values, dict):
+        if isinstance(values, dict) and isinstance(raw.get(section), dict):
             raw[section].update(values)
         else:
             raw[section] = values

@@ -56,8 +56,9 @@ modal:
   timeout_hours: 4
   retries: 2
 
-# Precision check: S3 seed-0 members at every depth rerun with strict_fp32: true
-# as extra jobs (S3_strict_fp32/depth<d>); their curves must match the TF32 run.
+# Precision check: the S3 seed-0 members (L = 16, 32, 64, 128) at every depth rerun
+# with strict_fp32: true as 3 extra jobs of 4 members, written to S3_strict_fp32/depth<d>.
+# Everything else (steps, batch, optimizer, cadence, final long eval) is the main S3 jobs'.
 precision_check:
   group: S3
   seeds: [0]

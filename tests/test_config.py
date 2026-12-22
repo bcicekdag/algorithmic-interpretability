@@ -1,4 +1,6 @@
 import json
+
+import pytest
 from pathlib import Path
 
 from a5frontier.config import JobConfig, expand_job_configs, expand_jobs, load_sweep
@@ -6,8 +8,9 @@ from a5frontier.config import JobConfig, expand_job_configs, expand_jobs, load_s
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def test_sweep_expands_to_six_jobs():
-    jobs = expand_job_configs(load_sweep(ROOT / "configs/sweep.yaml"))
+def test_sweep_expands_to_six_main_jobs():
+    jobs = [j for j in expand_job_configs(load_sweep(ROOT / "configs/sweep.yaml"))
+            if not j.train.strict_fp32]
     assert len(jobs) == 6
     a5 = [j for j in jobs if j.group == "A5"]
     s3 = [j for j in jobs if j.group == "S3"]
@@ -17,8 +20,45 @@ def test_sweep_expands_to_six_jobs():
     assert sum(j.n_members for j in jobs) == 63
 
 
-def test_member_order_and_init_seeds():
+@pytest.mark.parametrize("config", ["sweep.yaml", "pilot.yaml"])
+def test_nine_jobs_with_distinct_output_dirs(config):
+    jobs = expand_job_configs(load_sweep(ROOT / "configs" / config))
+    assert len(jobs) == 9  # 6 main + 3 precision-check
+    dirs = [j.job_dir for j in jobs]
+    assert len(set(dirs)) == 9
+    assert len({j.job_name for j in jobs}) == 9
+    # The Modal function writes to runs/<sweep>/<job_dir>; none may nest inside another.
+    for a in dirs:
+        for b in dirs:
+            assert a == b or not (b + "/").startswith(a + "/")
+    main = [j for j in jobs if not j.train.strict_fp32]
+    extra = [j for j in jobs if j.train.strict_fp32]
+    assert {j.job_dir for j in main} == {f"{g}/depth{d}" for g in ("A5", "S3") for d in (1, 2, 3)}
+    assert [j.job_dir for j in extra] == [f"S3_strict_fp32/depth{d}" for d in (1, 2, 3)]
+
+
+def test_sweep_precision_check_matches_main_s3_jobs():
     jobs = expand_job_configs(load_sweep(ROOT / "configs/sweep.yaml"))
+    for d in (1, 2, 3):
+        main = next(j for j in jobs if j.job_dir == f"S3/depth{d}")
+        extra = next(j for j in jobs if j.job_dir == f"S3_strict_fp32/depth{d}")
+        assert extra.group == "S3" and extra.depth == d and extra.train.strict_fp32
+        assert not main.train.strict_fp32
+        assert [(m.train_len, m.seed) for m in extra.members] == [(L, 0) for L in (16, 32, 64, 128)]
+        twin = {(m.train_len, m.seed): m.init_seed for m in main.members}
+        assert all(twin[(m.train_len, m.seed)] == m.init_seed for m in extra.members)
+        # Everything but the precision flag and the member list is identical.
+        a, b = main.to_dict(), extra.to_dict()
+        a["train"].pop("strict_fp32"), b["train"].pop("strict_fp32")
+        for key in ("job_name", "job_dir", "members"):
+            a.pop(key), b.pop(key)
+        assert a == b
+        assert extra.train.steps == 100_000 and extra.eval.final_long_eval
+
+
+def test_member_order_and_init_seeds():
+    jobs = [j for j in expand_job_configs(load_sweep(ROOT / "configs/sweep.yaml"))
+            if not j.train.strict_fp32]
     for job in jobs:
         pairs = [(m.train_len, m.seed) for m in job.members]
         assert pairs == sorted(pairs)
@@ -57,4 +97,4 @@ def test_pilot_adds_precision_check_jobs():
 def test_configs_share_the_grid():
     sweep, pilot = load_sweep(ROOT / "configs/sweep.yaml"), load_sweep(ROOT / "configs/pilot.yaml")
     assert sweep.groups == pilot.groups and sweep.depths == pilot.depths and sweep.seeds == pilot.seeds
-    assert sweep.model == pilot.model
+    assert sweep.model == pilot.model and sweep.precision_check == pilot.precision_check

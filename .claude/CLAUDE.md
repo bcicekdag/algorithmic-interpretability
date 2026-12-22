@@ -25,9 +25,12 @@ Choices where the spec is silent (simplest option taken):
 
 - Repository root is this repo (the doc's `a5-frontier/` folder is the repo itself).
 - `L_max` of a job is the largest training length of its group (64 for A5, 128 for S3).
-- The pilot also expands to three extra jobs, `S3_strict_fp32/depth{1,2,3}`, holding the
-  S3 seed-0 members (same init seeds and data stream as their TF32 twins) with
-  `strict_fp32: true`; `precision_check` in `configs/pilot.yaml` controls them.
+- The pilot and the full sweep both expand to three extra jobs,
+  `S3_strict_fp32/depth{1,2,3}`, holding the S3 seed-0 members (same init seeds and data
+  stream as their TF32 twins) with `strict_fp32: true`; the `precision_check` block in
+  each config controls them. Each job's `job.json` records `strict_fp32`, and
+  `train_job` refuses to write into a directory whose `job.json` names another job
+  (different name, group, depth, precision or members).
 - The pilot writes a full checkpoint every 1,000 steps (the sweep: 10,000) so the
   kill-and-resume acceptance check has a mid-run checkpoint to resume from.
 - The initialization-seed formula has no group term, so A5 and S3 members with the same
@@ -79,3 +82,7 @@ Choices where the spec is silent (simplest option taken):
   seed-to-seed spread, and `summarize.py` reports the gaps rather than an exact match.
 - MPS: on this Mac (macOS 14, torch 2.16) MPS kernels fail to compile ("language version
   3.2 incompatible with this OS"), so the smoke run uses the CPU.
+- `summarize.py` pairs each strict-fp32 member with its TF32 twin (same depth, L, seed)
+  in `precision_check.csv` and `.png`. "Strict beats TF32 by more than the spread" means
+  strict - TF32 (seed 0) > max - min of the final 0.99-frontier over the TF32 seeds at
+  that (depth, L).

@@ -76,3 +76,22 @@ def test_unstacked_files_reproduce_stacked_forward(tiny_job, tmp_path):
             ref, info = load_unstacked(p)
             assert info["step"] == 7 and info["member"] == m
             torch.testing.assert_close(ref(tokens[m]), stacked[m], atol=1e-5, rtol=0)
+
+
+def test_job_refuses_another_jobs_directory(tmp_path):
+    """A strict-fp32 rerun pointed at the main run's directory must not touch it."""
+    import pytest
+    from conftest import tiny_sweep
+    from a5frontier.config import expand_job_configs
+
+    jobs = expand_job_configs(tiny_sweep(precision_check={"group": "S3", "seeds": [0]}))
+    main = next(j for j in jobs if not j.train.strict_fp32)
+    strict = next(j for j in jobs if j.train.strict_fp32)
+    assert strict.job_dir == "S3_strict_fp32/depth1" != main.job_dir
+    train_job(main, tmp_path, device="cpu")
+    info = json.loads((tmp_path / "job.json").read_text())
+    assert info["strict_fp32"] is False
+    before = {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*") if p.is_file()}
+    with pytest.raises(RuntimeError, match="refusing to overwrite"):
+        train_job(strict, tmp_path, device="cpu")
+    assert before == {p: p.stat().st_mtime_ns for p in tmp_path.rglob("*") if p.is_file()}
