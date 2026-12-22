@@ -23,13 +23,21 @@ ROOT = Path(__file__).resolve().parents[1]
 VOLUME = "a5-frontier"
 
 
+def modal_cli() -> str:
+    """The `modal` CLI: on PATH, or next to this interpreter (an unactivated venv)."""
+    found = shutil.which("modal") or shutil.which("modal", path=str(Path(sys.executable).parent))
+    if found is None:
+        sys.exit("modal CLI not found: pip install modal, or activate the venv that has it")
+    return found
+
+
 def download(sweep: str, dest: Path, volume: str = VOLUME) -> None:
     # `modal volume get` puts the folder *inside* an existing destination, so download
     # into a fresh temporary directory and move it into place.
     dest.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=dest.parent) as tmp:
         target = Path(tmp) / sweep
-        subprocess.run(["modal", "volume", "get", volume, f"runs/{sweep}", str(target)], check=True)
+        subprocess.run([modal_cli(), "volume", "get", volume, f"runs/{sweep}", str(target)], check=True)
         if dest.exists():
             shutil.rmtree(dest)
         shutil.move(str(target), str(dest))
