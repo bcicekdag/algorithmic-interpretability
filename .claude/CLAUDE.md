@@ -63,3 +63,19 @@ Choices where the spec is silent (simplest option taken):
   (MPS random kernels fail on some macOS versions). The default local device is CPU.
 - The equivalence test of three full optimizer steps against standalone models runs in
   float64: Adam turns float32 rounding noise in near-zero gradients into +-lr updates.
+- Modal: `train_depth` writes to `/vol/runs/<sweep>/<job_dir>`, eval sets to `/vol`.
+  `--only <job names>` runs a subset; `--stop-after N` makes jobs return after step N as
+  if killed (for the kill-and-resume acceptance check). GPU, timeout and retries come
+  from the config's `modal` section via `with_options`.
+- `scripts/estimate_cost.py` projects sweep time and cost from the pilot's summaries;
+  the GPU's hourly price is a required flag, not hard-coded.
+- `summarize.py` facets `frontier_over_training.png` and `accuracy_by_position.png` by
+  group (rows) and depth (columns): one panel per group would hold 27-36 lines.
+  `frontier_vs_depth.png` uses a symmetric log-2 axis so a frontier of 0 stays visible.
+- Precision check: the TF32 and strict-fp32 runs drift apart from float rounding even at
+  equal precision (on CPU, where TF32 does not exist, curves already differ by a position
+  after a few hundred steps: different member counts change matmul blocking; on GPU,
+  atomics in the embedding backward add more). "Matches" therefore means within the
+  seed-to-seed spread, and `summarize.py` reports the gaps rather than an exact match.
+- MPS: on this Mac (macOS 14, torch 2.16) MPS kernels fail to compile ("language version
+  3.2 incompatible with this OS"), so the smoke run uses the CPU.

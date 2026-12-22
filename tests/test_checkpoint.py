@@ -57,3 +57,22 @@ def test_unstack_restack_round_trip_from_file(tiny_job, tmp_path):
         refs.append(ref)
     again = restack(refs).state_dict()
     assert all(torch.equal(again[k], v) for k, v in model.state_dict().items())
+
+
+def test_unstacked_files_reproduce_stacked_forward(tiny_job, tmp_path):
+    from a5frontier.checkpoint import load_unstacked, save_weights, unstack_weights_file
+    model = build_model(tiny_job)
+    meta = {"step": 7, "group": tiny_job.group, "depth": tiny_job.depth,
+            "members": [{"index": m.index, "L": m.train_len, "seed": m.seed,
+                         "init_seed": m.init_seed} for m in tiny_job.members]}
+    save_weights(model, tmp_path / "step_000007.safetensors", meta)
+    paths = unstack_weights_file(tmp_path / "step_000007.safetensors", tmp_path / "models",
+                                 "S3", model.ref_kwargs())
+    assert [p.parent.name for p in paths] == ["S3_d1_L8_s0", "S3_d1_L8_s1", "S3_d1_L16_s0", "S3_d1_L16_s1"]
+    tokens = torch.randint(0, 7, (model.n_members, 3, 17))
+    with torch.no_grad():
+        stacked = model(tokens)
+        for m, p in enumerate(paths):
+            ref, info = load_unstacked(p)
+            assert info["step"] == 7 and info["member"] == m
+            torch.testing.assert_close(ref(tokens[m]), stacked[m], atol=1e-5, rtol=0)

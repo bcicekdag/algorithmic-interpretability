@@ -146,3 +146,44 @@ def load_full_checkpoint(path: str | Path, *, model, optimizer, scheduler, data_
 
 def checkpoint_step(path: str | Path) -> int:
     return int(torch.load(path, map_location="cpu", weights_only=False)["step"])
+
+
+# --- plain single-model files (download --unstack) ---------------------------------
+
+
+def member_dir_name(job_tag: str, depth: int, train_len: int, seed: int) -> str:
+    """e.g. A5_d2_L32_s1 (job_tag is the job's group dir: A5, S3 or S3_strict_fp32)."""
+    return f"{job_tag}_d{depth}_L{train_len}_s{seed}"
+
+
+def unstack_weights_file(path: str | Path, models_dir: str | Path, job_tag: str,
+                         ref_kwargs: dict[str, Any]) -> list[Path]:
+    """Split one stacked weights file into per-member reference-format files
+    models_dir/<tag>_d<d>_L<L>_s<seed>/step_<NNNNNN>.safetensors. Returns the paths."""
+    from safetensors.torch import save_file
+
+    path = Path(path)
+    state, meta = load_weights(path)
+    depth = int(meta["depth"])
+    written = []
+    for m in meta["members"]:
+        sd = unstacked_state_dict(state, depth, m["index"])
+        out = Path(models_dir) / member_dir_name(job_tag, depth, m["L"], m["seed"]) / path.name
+        member_meta = {"step": meta["step"], "group": meta["group"], "depth": depth,
+                       "L": m["L"], "seed": m["seed"], "init_seed": m["init_seed"],
+                       "member": m["index"], "ref_kwargs": ref_kwargs}
+        with atomic_path(out) as tmp:
+            save_file({k: v.contiguous() for k, v in sd.items()}, str(tmp),
+                      metadata={k: json.dumps(v) for k, v in member_meta.items()})
+        written.append(out)
+    return written
+
+
+def load_unstacked(path: str | Path):
+    """A reference `Transformer` from a file written by `unstack_weights_file`."""
+    from .model_ref import Transformer
+
+    state, meta = load_weights(path)
+    model = Transformer(**meta["ref_kwargs"])
+    model.load_state_dict(state)
+    return model, meta
