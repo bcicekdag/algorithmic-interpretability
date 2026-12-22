@@ -86,3 +86,18 @@ Choices where the spec is silent (simplest option taken):
   in `precision_check.csv` and `.png`. "Strict beats TF32 by more than the spread" means
   strict - TF32 (seed 0) > max - min of the final 0.99-frontier over the TF32 seeds at
   that (depth, L).
+- Post-hoc analysis (`analysis.py`, `modal_analysis.py`, a separate Modal app so
+  `modal run modal_app.py` keeps one entrypoint) writes only under `runs/<sweep>/analysis/`.
+  A loss spike at a logged step is loss > 2 x the median of the previous 10 logged values
+  (the logged loss is a 500-step mean); a drop at evaluation step s counts spikes logged
+  in (s - 2000, s]. The 6 instability plots take the largest 0.99-frontier ranges, with
+  the best A5 member swapped in for the lowest-ranked duplicate tag if none is A5.
+- The S3 decomposition scores the stacked model with the training evaluation loop
+  (`evaluate.iter_eval_logits`), so its element accuracy is the logged one; `unstack()`
+  is a reported cross-check at the final checkpoint. The long set runs in chunks of 500
+  (2,000 x 257 tokens x 12 members does not fit in 24 GB).
+- On a different GPU than training (the A10G fallback, or CPU) element accuracy differs
+  from `metrics.jsonl` by 1-2 sequences in 10,000 at about 1% of (member, step, position)
+  entries, all past the frontier where accuracy <= 0.95 and the top-2 logits are near
+  ties; no frontier changes. On the same device the match is exact (test_analysis.py).
+  The 1e-6 assertion therefore fails off the training GPU and is reported, not waived.

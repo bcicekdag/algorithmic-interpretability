@@ -27,7 +27,28 @@ def strict_fp32() -> Iterator[None]:
         torch.backends.cuda.matmul.allow_tf32, torch.backends.cudnn.allow_tf32 = prev
 
 
-@torch.no_grad()
+def iter_eval_logits(model, tokens: torch.Tensor, targets: torch.Tensor, bos: int,
+                     chunk_size: int, device: torch.device | str
+                     ) -> Iterator[tuple[torch.Tensor, torch.Tensor]]:
+    """Run every member on the same sequences in eval mode, no grad, strict fp32.
+
+    tokens, targets: (N, n_pos) without BOS. Yields, per chunk of sequences, logits of
+    shape (M, n, n_pos, C) for indices 1..n_pos (BOS dropped) and targets (M, n, n_pos).
+    """
+    M = model.n_members
+    was_training = model.training
+    model.eval()
+    try:
+        with torch.no_grad(), strict_fp32():
+            for start in range(0, tokens.shape[0], chunk_size):
+                x = add_bos(tokens[start:start + chunk_size].to(device), bos)
+                y = targets[start:start + chunk_size].to(device)
+                logits = model(x.unsqueeze(0).expand(M, -1, -1))[:, :, 1:].float()
+                yield logits, y.unsqueeze(0).expand(M, -1, -1)
+    finally:
+        model.train(was_training)
+
+
 def per_position_metrics(model, tokens: torch.Tensor, targets: torch.Tensor, bos: int,
                          chunk_size: int, device: torch.device | str
                          ) -> tuple[torch.Tensor, torch.Tensor]:
@@ -41,18 +62,10 @@ def per_position_metrics(model, tokens: torch.Tensor, targets: torch.Tensor, bos
     N, n_pos = tokens.shape
     correct = torch.zeros(M, n_pos, dtype=torch.float64, device=device)
     ce_sum = torch.zeros(M, n_pos, dtype=torch.float64, device=device)
-    was_training = model.training
-    model.eval()
-    with strict_fp32():
-        for start in range(0, N, chunk_size):
-            x = add_bos(tokens[start:start + chunk_size].to(device), bos)
-            y = targets[start:start + chunk_size].to(device)
-            logits = model(x.unsqueeze(0).expand(M, -1, -1))[:, :, 1:].float()  # (M, n, P, C)
-            yy = y.unsqueeze(0).expand(M, -1, -1)
-            correct += (logits.argmax(-1) == yy).sum(1, dtype=torch.float64)
-            picked = logits.gather(-1, yy.unsqueeze(-1)).squeeze(-1)
-            ce_sum += (logits.logsumexp(-1) - picked).sum(1, dtype=torch.float64)
-    model.train(was_training)
+    for logits, yy in iter_eval_logits(model, tokens, targets, bos, chunk_size, device):
+        correct += (logits.argmax(-1) == yy).sum(1, dtype=torch.float64)
+        picked = logits.gather(-1, yy.unsqueeze(-1)).squeeze(-1)
+        ce_sum += (logits.logsumexp(-1) - picked).sum(1, dtype=torch.float64)
     return (correct / N).cpu(), (ce_sum / N).cpu()
 
 

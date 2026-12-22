@@ -73,3 +73,22 @@ def test_composition_convention():
 def test_unknown_group():
     with pytest.raises(ValueError):
         get_group("Z7")
+
+
+def test_s3_decomposition():
+    from a5frontier.group import S3_RHO, S3_TAU, _power, s3_rotation, s3_sign
+
+    G = get_group("S3")
+    assert s3_rotation.shape == s3_sign.shape == (6,)
+    # Bijection: the six (r, s) pairs are distinct and cover {0,1,2} x {0,1}.
+    pairs = {(int(r), int(s)) for r, s in zip(s3_rotation, s3_sign)}
+    assert pairs == {(r, s) for r in range(3) for s in range(2)}
+    for g, p in enumerate(G.elements):
+        r, s = int(s3_rotation[g]), int(s3_sign[g])
+        assert compose(_power(S3_RHO, r), _power(S3_TAU, s)) == p
+        assert s == parity(p)
+    assert int(s3_rotation[0]) == 0 and int(s3_sign[0]) == 0  # identity
+    # The sign is a homomorphism S3 -> Z2 on all 36 pairs.
+    for a in range(6):
+        for b in range(6):
+            assert int(s3_sign[G.mult[a, b]]) == (int(s3_sign[a]) + int(s3_sign[b])) % 2

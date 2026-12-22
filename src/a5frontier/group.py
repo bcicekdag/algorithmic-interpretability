@@ -71,3 +71,32 @@ def _get_group(name: str) -> Group:
 def get_group(name: str) -> Group:
     """The group named by the config's `group` field ("A5" or "S3")."""
     return _get_group(name)
+
+
+# --- S3 = Z3 x| Z2: every element is uniquely rho^r . tau^s ------------------------
+
+S3_RHO: Perm = (1, 2, 0)  # the 3-cycle 0 -> 1 -> 2 -> 0
+S3_TAU: Perm = (1, 0, 2)  # swap 0 and 1
+
+
+def _power(p: Perm, k: int) -> Perm:
+    out = tuple(range(len(p)))
+    for _ in range(k):
+        out = compose(out, p)
+    return out
+
+
+def _s3_decomposition() -> tuple[torch.Tensor, torch.Tensor]:
+    G = get_group("S3")
+    rotation, sign = [None] * 6, [None] * 6
+    for r in range(3):
+        for s in range(2):
+            g = G.elements.index(compose(_power(S3_RHO, r), _power(S3_TAU, s)))
+            assert rotation[g] is None, "rho^r . tau^s is not a bijection"
+            rotation[g], sign[g] = r, s
+    return torch.tensor(rotation, dtype=torch.int64), torch.tensor(sign, dtype=torch.int64)
+
+
+# s3_rotation[g] = r and s3_sign[g] = s for the S3 element index g = rho^r . tau^s, with
+# the elements and composition convention of get_group("S3").
+s3_rotation, s3_sign = _s3_decomposition()
